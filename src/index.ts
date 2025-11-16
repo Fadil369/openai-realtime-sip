@@ -3,6 +3,10 @@ import bodyParser from "body-parser";
 import WebSocket from "ws";
 import OpenAI from "openai";
 import "dotenv/config";
+import logger, { auditLog, sipLog } from "./utils/logger";
+import initTelemetry from "./utils/telemetry";
+import healthRoutes from "./routes/health";
+import consentRoutes from "./middleware/consent";
 
 // Environment Configuration
 const PORT = Number(process.env.PORT ?? 8000);
@@ -13,15 +17,23 @@ const LOG_LEVEL = process.env.LOG_LEVEL ?? "info";
 
 // Validate required environment variables
 if (!WEBHOOK_SECRET || !OPENAI_API_KEY) {
-  console.error("❌ Missing required environment variables:");
-  console.error("   - OPENAI_WEBHOOK_SECRET");
-  console.error("   - OPENAI_API_KEY");
+  logger.error("Missing required environment variables: OPENAI_WEBHOOK_SECRET, OPENAI_API_KEY");
   process.exit(1);
+}
+
+// Initialize OpenTelemetry
+if (process.env.OTEL_ENABLED !== 'false') {
+  initTelemetry();
 }
 
 // Initialize Express app
 const app = express();
 app.use(bodyParser.raw({ type: "*/*", limit: "10mb" }));
+app.use(bodyParser.json());
+
+// Mount routes
+app.use(healthRoutes);
+app.use('/api', consentRoutes);
 
 // Initialize OpenAI client
 const client = new OpenAI({ apiKey: OPENAI_API_KEY });
@@ -153,6 +165,7 @@ class RealtimeWebSocketManager {
 
         this.ws.on("open", () => {
           Logger.success(`WebSocket connected: ${this.callId}`);
+          sipLog(this.callId, 'websocket_connected', { status: 'connected' });
           activeConnections.set(this.callId, this.ws!);
           
           // Send initial greeting
@@ -319,12 +332,29 @@ async function handleIncomingCall(event: RealtimeCallEvent): Promise<boolean> {
     to: to,
   });
 
+  // Audit log for incoming call
+  auditLog('INCOMING_CALL', {
+    callId: call_id,
+    from: from ?? phone_number,
+    to: to,
+    timestamp: new Date().toISOString(),
+  });
+
+  // SIP call log
+  sipLog(call_id, 'incoming_call', {
+    from: from ?? phone_number,
+    to: to,
+  });
+
   // Accept the call
   const accepted = await acceptCall(call_id);
   if (!accepted) {
     Logger.error(`Failed to accept call: ${call_id}`);
+    sipLog(call_id, 'call_accept_failed', { reason: 'API error' });
     return false;
   }
+
+  sipLog(call_id, 'call_accepted', { status: 'success' });
 
   // Connect WebSocket with small delay to ensure call is ready
   await connectWebSocket(call_id, 500);
