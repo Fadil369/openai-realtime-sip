@@ -1,0 +1,151 @@
+version: '3.9'
+
+services:
+  # Main application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: brainsait-realtime-app
+    ports:
+      - '${PORT:-3000}:${PORT:-3000}'
+      - '${SIP_PORT_UDP:-5060}:${SIP_PORT_UDP:-5060}/udp'
+      - '${SIP_PORT_TCP:-5060}:${SIP_PORT_TCP:-5060}/tcp'
+      - '${SIP_PORT_TLS:-5061}:${SIP_PORT_TLS:-5061}/tcp'
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+      - PORT=${PORT:-3000}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/brainsait}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_WEBHOOK_SECRET=${OPENAI_WEBHOOK_SECRET}
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./src:/app/src
+      - ./logs:/app/logs
+      - ./data:/app/data
+    networks:
+      - brainsait-network
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:${PORT:-3000}/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Redis for session/cache management
+  redis:
+    image: redis:7-alpine
+    container_name: brainsait-redis
+    ports:
+      - '6379:6379'
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-brainsait-secure-pass}
+    volumes:
+      - redis-data:/data
+    networks:
+      - brainsait-network
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: brainsait-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: brainsait
+      POSTGRES_INITDB_ARGS: '--encoding=UTF8 --locale=C'
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/01-init.sql
+    networks:
+      - brainsait-network
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Mock SIP Gateway (for testing, optional)
+  sip-mock:
+    image: kamailio/kamailio:latest
+    container_name: brainsait-sip-mock
+    environment:
+      - KAMAILIO_LOG_LEVEL=3
+    ports:
+      - '5160:5060/udp'
+      - '5160:5060/tcp'
+    volumes:
+      - ./config/kamailio.cfg:/etc/kamailio/kamailio.cfg
+    networks:
+      - brainsait-network
+    profiles:
+      - optional
+    restart: unless-stopped
+
+  # Prometheus for metrics (optional)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: brainsait-prometheus
+    ports:
+      - '9090:9090'
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    networks:
+      - brainsait-network
+    profiles:
+      - optional
+    restart: unless-stopped
+
+  # Grafana for visualization (optional)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: brainsait-grafana
+    ports:
+      - '3001:3000'
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./config/grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+    networks:
+      - brainsait-network
+    profiles:
+      - optional
+    restart: unless-stopped
+
+networks:
+  brainsait-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.25.0.0/16
+
+volumes:
+  redis-data:
+  postgres-data:
+  prometheus-data:
+  grafana-data:

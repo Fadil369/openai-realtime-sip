@@ -1,0 +1,35 @@
+# Claude Code Hooks Configuration
+# BrainSAIT Notification Handlers
+
+# Notification Handler
+# Matches all notification types: permission_prompt, idle_prompt, auth_success, elicitation_dialog
+[notification]
+tool_matcher = "Notification"
+command = "node .claude/hooks/notification-handler.js"
+description = "Handle BrainSAIT notifications with HIPAA compliance"
+
+# Examples of other matchers you might want:
+
+# File Write Handler
+# [file_write]
+# tool_matcher = "Write"
+# command = "node .claude/hooks/file-write-handler.js"
+# description = "Validate file writes for code quality"
+
+# File Edit Handler
+# [file_edit]
+# tool_matcher = "Edit"
+# command = "node .claude/hooks/file-edit-handler.js"
+# description = "Track file modifications for audit trail"
+
+# Multi-tool Handler
+# [file_operations]
+# tool_matcher = "Write|Edit|Create"
+# command = "node .claude/hooks/file-ops-handler.js"
+# description = "Handle all file operations"
+
+# Regex Pattern Handler
+# [web_tools]
+# tool_matcher = "Web.*"
+# command = "node .claude/hooks/web-tools-handler.js"
+# description = "Handle all web-related tools"

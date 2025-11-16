@@ -1,0 +1,23 @@
+{
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "MCP_DOCKER"
+  ],
+  "sandbox": {
+    "autoAllowBashIfSandboxed": true,
+    "enabled": true
+  },
+  "hooks": {
+    "Notification": [
+      {
+        "matcher": "node .claude/hooks/notification-handler.js",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "Handle BrainSAIT notifications"
+          }
+        ]
+      }
+    ]
+  }
+}

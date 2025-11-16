@@ -1,0 +1,71 @@
+{
+  "name": "@brainsait/openai-realtime-sip",
+  "version": "0.1.0",
+  "description": "BrainSAIT OpenAI Realtime API + SIP integration with Arabic (Saudi dialect) support",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "prepare": "husky install",
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:integration": "jest --config jest.integration.config.js",
+    "lint": "eslint src --ext .ts --max-warnings 0",
+    "lint:fix": "eslint src --ext .ts --fix",
+    "format": "prettier --write \"src/**/*.ts\" \"src/**/*.js\" \"src/**/*.json\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"src/**/*.js\" \"src/**/*.json\"",
+    "security:audit": "npm audit --production --audit-level=moderate",
+    "type-check": "tsc --noEmit",
+    "coverage": "jest --coverage",
+    "clean": "rm -rf dist coverage node_modules",
+    "pipeline": "python src/pipelines/pipeline_arabic_corpora.py"
+  },
+  "keywords": [
+    "brainsait",
+    "openai",
+    "realtime-api",
+    "sip",
+    "voip",
+    "arabic",
+    "saudi-dialect",
+    "healthcare",
+    "hipaa",
+    "nphies"
+  ],
+  "author": "BrainSAIT Healthcare Technology",
+  "license": "PROPRIETARY",
+  "dependencies": {
+    "express": "^4.18.2",
+    "ws": "^8.14.2",
+    "dotenv": "^16.3.1",
+    "redis": "^4.6.10",
+    "winston": "^3.11.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.8",
+    "@types/node": "^20.9.0",
+    "@types/ws": "^8.5.8",
+    "@typescript-eslint/eslint-plugin": "^6.10.0",
+    "@typescript-eslint/parser": "^6.10.0",
+    "eslint": "^8.53.0",
+    "eslint-config-prettier": "^9.0.0",
+    "eslint-plugin-import": "^2.29.0",
+    "eslint-plugin-prettier": "^5.0.1",
+    "eslint-plugin-security": "^1.7.1",
+    "husky": "^8.0.3",
+    "jest": "^29.7.0",
+    "jest-mock": "^29.7.0",
+    "lint-staged": "^15.2.0",
+    "prettier": "^3.0.3",
+    "ts-jest": "^29.1.1",
+    "tsx": "^4.1.0",
+    "typescript": "^5.2.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  }
+}

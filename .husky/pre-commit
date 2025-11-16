@@ -1,0 +1,100 @@
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+echo "🔍 Running pre-commit security & quality checks..."
+
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+# Track if any check failed
+FAILED=0
+
+# 1. Check for secrets using TruffleHog (if available)
+echo -e "${BLUE}📋 Scanning for secrets...${NC}"
+if command -v truffleHog &> /dev/null; then
+  if ! truffleHog filesystem . --json --debug --max-depth 1 2>/dev/null | grep -q '"Secret":'; then
+    echo -e "${GREEN}✓ No secrets detected${NC}"
+  else
+    echo -e "${RED}✗ Secrets detected! Commit blocked.${NC}"
+    FAILED=1
+  fi
+else
+  echo -e "${YELLOW}⚠ TruffleHog not installed. Skipping secret scanning.${NC}"
+  echo -e "${YELLOW}  Install with: pip install truffle-hog${NC}"
+fi
+
+# 2. Lint staged files with ESLint
+echo -e "${BLUE}📝 Linting staged files...${NC}"
+if npx lint-staged --concurrent false --relative 2>/dev/null; then
+  echo -e "${GREEN}✓ Linting passed${NC}"
+else
+  echo -e "${RED}✗ Linting failed${NC}"
+  FAILED=1
+fi
+
+# 3. Type check TypeScript
+echo -e "${BLUE}🔬 Type checking TypeScript...${NC}"
+if npx tsc --noEmit 2>/dev/null; then
+  echo -e "${GREEN}✓ Type check passed${NC}"
+else
+  echo -e "${RED}✗ Type check failed${NC}"
+  FAILED=1
+fi
+
+# 4. Check for .env files being committed
+echo -e "${BLUE}🔐 Checking for .env files...${NC}"
+if git diff --cached --name-only | grep -E "\.env(\.|$)" > /dev/null; then
+  echo -e "${RED}✗ You are about to commit .env files! This is not allowed.${NC}"
+  echo -e "${RED}   .env files contain secrets and should NEVER be committed.${NC}"
+  FAILED=1
+else
+  echo -e "${GREEN}✓ No .env files detected${NC}"
+fi
+
+# 5. Verify .gitignore is properly configured
+echo -e "${BLUE}🔐 Verifying .gitignore configuration...${NC}"
+if ! git check-ignore .env 2>/dev/null; then
+  echo -e "${YELLOW}⚠ Warning: .env is not properly ignored by git${NC}"
+fi
+
+# 6. Check for hardcoded credentials in staged files
+echo -e "${BLUE}🔍 Scanning for hardcoded credentials...${NC}"
+if git diff --cached -U0 | grep -iE '(password|api_?key|secret|token|auth).*[=:]\s*["\x27]?[a-z0-9]{20,}' 2>/dev/null; then
+  echo -e "${RED}✗ Possible hardcoded credentials detected${NC}"
+  FAILED=1
+else
+  echo -e "${GREEN}✓ No obvious hardcoded credentials detected${NC}"
+fi
+
+# 7. Check file sizes
+echo -e "${BLUE}📦 Checking file sizes...${NC}"
+MAX_SIZE=$((50 * 1024 * 1024)) # 50MB
+if git diff --cached --name-only --diff-filter=ACM | while read file; do
+  if [ -f "$file" ]; then
+    size=$(wc -c < "$file")
+    if [ "$size" -gt "$MAX_SIZE" ]; then
+      echo -e "${RED}✗ File too large: $file ($(($size / 1024 / 1024))MB)${NC}"
+      exit 1
+    fi
+  fi
+done; then
+  echo -e "${GREEN}✓ All files within size limits${NC}"
+else
+  echo -e "${RED}✗ Some files exceed 50MB limit${NC}"
+  FAILED=1
+fi
+
+# Final result
+echo ""
+if [ $FAILED -eq 0 ]; then
+  echo -e "${GREEN}✅ All pre-commit checks passed!${NC}"
+  exit 0
+else
+  echo -e "${RED}❌ Pre-commit checks failed. Commit blocked.${NC}"
+  echo -e "${YELLOW}Fix the issues above and try again.${NC}"
+  exit 1
+fi

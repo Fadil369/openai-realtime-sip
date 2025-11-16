@@ -1,0 +1,6 @@
+Dataset Name,Description / Domain,Approximate Size,License / Usage Notes,Download Link,Filtering Notes (for Saudi dialect & conversational style),Ingestion Status
+Saudi Tweets Mega Corpus (STMC),Saudi-dialect social-media text corpora,~26.3 GB of text,Social media data - verify usage rights,https://huggingface.co/datasets/faisalq/STMC/resolve/main/stmc.txt.gz,Key for Saudi dialect; conversational style; keep phone/voice-call style in mind,Pending
+OSCAR Arabic,Large multilingual web-crawl corpus (Arabic part),~700 MB per shard,Mixed open web-crawl; check license per shard,https://huggingface.co/datasets/oscar-corpus/OSCAR-2301/resolve/main/ar/ar_part_1.jsonl.gz,Deduplicate; filter for Saudi dialect features; exclude formal MSA heavy sections,Pending
+Arabic Gigaword,Arabic news text corpus,~1 GB compressed,LDC license - academic/research use,https://catalog.ldc.upenn.edu/LDC2011T11,Good baseline Arabic; filter for conversational style,Pending
+Common Voice Arabic,Crowd-sourced voice dataset with transcriptions,~10 GB audio + text,Mozilla Public License 2.0,https://commonvoice.mozilla.org/en/datasets,Audio pairs for fine-tuning; Saudi dialect subset,Pending
+DEMO Saudi Arabic,Demo Saudi dialect samples for testing,20 lines,Demo purposes only,data/downloads/DEMO_Saudi_Arabic.txt,High Saudi dialect content for demonstration,Cleaned & Ready

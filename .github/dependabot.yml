@@ -1,0 +1,80 @@
+version: 2
+updates:
+  # npm dependencies
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '03:00'
+    open-pull-requests-limit: 5
+    reviewers:
+      - 'Fadil369'
+    labels:
+      - 'dependencies'
+      - 'npm'
+    allow:
+      - dependency-type: 'all'
+    ignore:
+      # Ignore major version bumps for stable packages
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+    commit-message:
+      prefix: 'chore(deps):'
+      prefix-scope: 'npm'
+      include: 'scope'
+    pull-request-branch-name:
+      separator: '/'
+
+  # Python dependencies
+  - package-ecosystem: 'pip'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '04:00'
+    open-pull-requests-limit: 5
+    reviewers:
+      - 'Fadil369'
+    labels:
+      - 'dependencies'
+      - 'python'
+    allow:
+      - dependency-type: 'all'
+    commit-message:
+      prefix: 'chore(deps):'
+      prefix-scope: 'python'
+      include: 'scope'
+
+  # Docker dependencies
+  - package-ecosystem: 'docker'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'tuesday'
+      time: '03:00'
+    reviewers:
+      - 'Fadil369'
+    labels:
+      - 'dependencies'
+      - 'docker'
+    commit-message:
+      prefix: 'chore(deps):'
+      prefix-scope: 'docker'
+      include: 'scope'
+
+  # GitHub Actions
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'wednesday'
+      time: '03:00'
+    reviewers:
+      - 'Fadil369'
+    labels:
+      - 'dependencies'
+      - 'github-actions'
+    commit-message:
+      prefix: 'chore(ci):'
+      include: 'scope'

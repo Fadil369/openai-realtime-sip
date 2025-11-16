@@ -1,0 +1,19 @@
+{
+  "*.ts": [
+    "eslint --fix --max-warnings 0",
+    "prettier --write"
+  ],
+  "*.js": [
+    "eslint --fix --max-warnings 0",
+    "prettier --write"
+  ],
+  "*.json": [
+    "prettier --write"
+  ],
+  "*.md": [
+    "prettier --write"
+  ],
+  "*.{yml,yaml}": [
+    "prettier --write"
+  ]
+}
